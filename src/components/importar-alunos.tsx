@@ -69,6 +69,11 @@ const MODELO =
     .map((linha) => `${linha}\r\n`)
     .join("");
 
+/**
+ * O teto do Back por arquivo (`ALUNOS_SEM_CONVITE_DEMAIS`). Convidado não conta.
+ */
+const MAXIMO_SEM_CONVITE = 30;
+
 const MENSAGEM: Record<string, string> = {
   PLANILHA_VAZIA:
     "A planilha tem cabeçalho e nenhum aluno. Preencha ao menos uma linha.",
@@ -175,6 +180,8 @@ export function ImportarAlunos() {
 
   const semErros = relatorio !== null && relatorio.erros.length === 0;
   const linhas = semErros ? relatorio.linhas : [];
+  const semConvite = linhas.length - convidar.size;
+  const semConviteDemais = semConvite > MAXIMO_SEM_CONVITE;
 
   const comSenha: AlunoImportado[] = [];
   const convidados: AlunoImportado[] = [];
@@ -223,15 +230,6 @@ export function ImportarAlunos() {
           </Button>
         </div>
 
-        {erro ? (
-          <p
-            role="alert"
-            className="text-sm font-semibold text-[var(--color-error)]"
-          >
-            {erro}
-          </p>
-        ) : null}
-
         {relatorio ? (
           <div className="flex flex-col gap-2 rounded-xl border border-border p-4">
             <p className="text-sm font-semibold">
@@ -255,7 +253,9 @@ export function ImportarAlunos() {
               </ul>
             ) : (
               <p className="text-xs text-[var(--color-primary)]">
-                Nenhum problema. Pode importar.
+                {semConviteDemais
+                  ? "Nenhum problema na planilha. Falta escolher os convites."
+                  : "Nenhum problema. Pode importar."}
               </p>
             )}
           </div>
@@ -392,6 +392,27 @@ export function ImportarAlunos() {
           </div>
         ) : null}
 
+        {/* Junto dos botões: a lista pode ter centenas de linhas, e no topo
+            quem clicou em Importar não veria o aviso. */}
+        {semConviteDemais ? (
+          <p
+            role="status"
+            className="text-sm font-semibold text-[var(--color-error)]"
+          >
+            {semConvite} alunos estão sem convite por e-mail, e o limite é{" "}
+            {MAXIMO_SEM_CONVITE} por arquivo. Marque o convite para mais{" "}
+            {semConvite - MAXIMO_SEM_CONVITE} ou divida a planilha.
+          </p>
+        ) : null}
+        {erro ? (
+          <p
+            role="alert"
+            className="text-sm font-semibold text-[var(--color-error)]"
+          >
+            {erro}
+          </p>
+        ) : null}
+
         <div className="flex justify-end gap-3 border-t border-border pt-4">
           <Button
             type="button"
@@ -407,7 +428,7 @@ export function ImportarAlunos() {
             // **Só libera depois de conferir e não haver erro.** O servidor
             // recusaria de qualquer jeito (é tudo ou nada), e deixar o botão
             // vivo convidaria à tentativa que só volta com o mesmo relatório.
-            disabled={ocupado || !semErros}
+            disabled={ocupado || !semErros || semConviteDemais}
             onClick={() => void importar()}
             className="h-10 px-5 text-[13px] font-semibold"
           >
