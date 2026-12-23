@@ -44,3 +44,7 @@ next-env.d.ts
 # SPEC-007/008. Versionar asset binario e decisao propria (repositorio de
 # codigo vs. de assets), nao efeito colateral de um `git add -A`.
 stitch_painel_administrativo_playck/
+
+# cloudflare
+/.open-next/
+/.wrangler/
