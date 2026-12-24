@@ -352,6 +352,42 @@ function caixa(n: number): HTMLElement {
   return screen.getByRole("checkbox", { name: new RegExp(`linha ${n},`) });
 }
 
+describe("no máximo 30 alunos sem convite por arquivo", () => {
+  it("com 32, o aviso aparece e o Importar trava; marcando 2, libera", async () => {
+    const linhas = Array.from({ length: 32 }, (_, i) => linha(i + 2));
+    conferirPlanilha.mockResolvedValue({
+      total: 32,
+      validas: 32,
+      erros: [],
+      linhas,
+    });
+    escolherArquivo();
+    fireEvent.click(screen.getByText("Conferir"));
+
+    const aviso = await screen.findByText(/32 alunos estão sem convite/);
+    expect(aviso).toHaveTextContent("Marque o convite para mais 2");
+    expect(screen.queryByText(/Pode importar/)).not.toBeInTheDocument();
+    expect(screen.getByText("Importar")).toBeDisabled();
+
+    fireEvent.click(caixa(2));
+    expect(screen.getByText("Importar")).toBeDisabled();
+    fireEvent.click(caixa(3));
+    expect(screen.queryByText(/estão sem convite/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Pode importar/)).toBeInTheDocument();
+    expect(screen.getByText("Importar")).not.toBeDisabled();
+  });
+
+  it("o erro do Importar aparece depois da lista, junto do botão", async () => {
+    importarPlanilha.mockRejectedValue(new Error("rede"));
+    await conferirComLinhas();
+    fireEvent.click(screen.getByText("Importar"));
+    const erro = await screen.findByRole("alert");
+    expect(
+      caixa(5).compareDocumentPosition(erro) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});
+
 describe("SPEC-083/AC-016 — a lista das linhas válidas com a caixa", () => {
   it("cada linha válida tem a caixa, e **todas começam desmarcadas**", async () => {
     await conferirComLinhas();
